@@ -1403,6 +1403,8 @@ a.au-wc .au-play{display:block;animation:glowB 1.6s ease-in-out infinite}
     stage.style.transform = `translate(-50%,-50%) translateY(-24px) scale(${s})`;
   }
   addEventListener('resize', fit); fit();
+  addEventListener('fullscreenchange', ()=>{ fit(); setTimeout(fit, 120); });
+  addEventListener('webkitfullscreenchange', ()=>{ fit(); setTimeout(fit, 120); });
 
   const geo = sl => { const [x,y,r,s] = ((V && sl.dataset.pv) || sl.dataset.p).split(',').map(Number); const m = (V && sl.dataset.mv) || sl.dataset.m; const [w,h] = DIMS[m]; return {x,y,r,s,m,w,h,cx:x+w/2,cy:y+h/2}; };
 
@@ -1778,6 +1780,8 @@ a.au-wc .au-play{display:block;animation:glowB 1.6s ease-in-out infinite}
   };
   addEventListener('keydown', e=>{
     const a = document.activeElement;
+    const inVid = a && a.closest && a.closest('.au-vid'), playing = [...document.querySelectorAll('.au-vid video')].find(v=>!v.paused);
+    if((inVid && (e.key===' ' || e.key==='Enter')) || (playing && e.key===' ')){ e.preventDefault(); const v = playing || inVid.querySelector('video'); if(v){ v.paused ? v.play().catch(()=>{}) : v.pause(); } else inVid.click(); return; }
     if((e.key==='Enter' || e.key===' ') && a && a.closest && a.closest('#stage') && a.matches('[data-k],[data-go],button')){ e.preventDefault(); handleUI({target:a}); return; }
     if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){ e.preventDefault(); go(cur+1); }
     if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){ e.preventDefault(); go(cur-1); }
@@ -1789,9 +1793,9 @@ a.au-wc .au-play{display:block;animation:glowB 1.6s ease-in-out infinite}
     (e.clientX - rc.left < rc.width/4) ? go(cur-1) : go(cur+1);
   });
   let wheelLock = 0;
-  addEventListener('wheel', e=>{ const t=Date.now(); if(t-wheelLock<650 || Math.abs(e.deltaY)<20) return; wheelLock=t; go(cur + (e.deltaY>0?1:-1)); }, {passive:true});
+  addEventListener('wheel', e=>{ if(e.target.closest && e.target.closest('.au-vid')) return; const t=Date.now(); if(t-wheelLock<650 || Math.abs(e.deltaY)<20) return; wheelLock=t; go(cur + (e.deltaY>0?1:-1)); }, {passive:true});
   let ty=null, tx=null;
-  addEventListener('touchstart', e=>{ ty=e.touches[0].clientY; tx=e.touches[0].clientX; }, {passive:true});
+  addEventListener('touchstart', e=>{ if(e.target.closest && e.target.closest('.au-vid')){ ty=null; return; } ty=e.touches[0].clientY; tx=e.touches[0].clientX; }, {passive:true});
   addEventListener('touchend', e=>{ if(ty===null) return; const dy=ty-e.changedTouches[0].clientY, dx=tx-e.changedTouches[0].clientX;
     if(Math.max(Math.abs(dx),Math.abs(dy))>40){ go(cur + ((Math.abs(dy)>Math.abs(dx)?dy:dx)>0?1:-1)); } ty=null; }, {passive:true});
 
